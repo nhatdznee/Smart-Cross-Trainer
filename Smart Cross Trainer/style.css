@@ -1,0 +1,156 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+}
+
+#app {
+    max-width: 800px;
+    width: 100%;
+    background: #16213e;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #f5c842;
+}
+
+#controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+    background: #0f3460;
+    color: #fff;
+}
+
+button:hover:not(:disabled) {
+    transform: scale(1.02);
+    background: #1a4a7a;
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+#btnConnect { background: #00b894; }
+#btnConnect:hover:not(:disabled) { background: #00d2a0; }
+#btnScramble { background: #fdcb6e; color: #1a1a2e; }
+#btnScramble:hover:not(:disabled) { background: #ffeaa7; }
+#btnReset { background: #e17055; }
+
+#status {
+    margin-left: auto;
+    font-size: 14px;
+    background: #0f3460;
+    padding: 6px 14px;
+    border-radius: 20px;
+}
+
+#info {
+    background: #0f3460;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+#stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 20px;
+    flex: 1;
+}
+
+#stats p {
+    font-size: 15px;
+}
+
+#stats span {
+    font-weight: bold;
+    color: #f5c842;
+}
+
+#scrambleDisplay {
+    flex: 1;
+    min-width: 200px;
+    background: #1a1a2e;
+    padding: 10px 14px;
+    border-radius: 8px;
+    word-break: break-all;
+    font-size: 14px;
+}
+
+#scrambleText {
+    color: #81ecec;
+}
+
+#cubeContainer {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 400px;
+    margin: 0 auto 20px;
+    background: #0a0a1a;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#log {
+    margin-top: 10px;
+}
+
+#log h3 {
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: #aaa;
+}
+
+#logList {
+    list-style: none;
+    max-height: 150px;
+    overflow-y: auto;
+    background: #0a0a1a;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: monospace;
+}
+
+#logList li {
+    padding: 4px 0;
+    border-bottom: 1px solid #1a1a2e;
+    color: #b2bec3;
+}
+
+#logList li .time { color: #f5c842; }
+#logList li .moves { color: #81ecec; }

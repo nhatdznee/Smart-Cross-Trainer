@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Cross Trainer</title>
+    <!-- cubing.js cho hiển thị 3D và scramble -->
+    <script src="https://cdn.cubing.net/v0/cubing.js" defer></script>
+    <!-- Các thư viện kết nối Smart Cube -->
+    <script type="importmap">
+        {
+            "imports": {
+                "gan-web-bluetooth": "https://cdn.jsdelivr.net/npm/gan-web-bluetooth@2.1.3/dist/index.js",
+                "qysc-web": "https://cdn.jsdelivr.net/npm/qysc-web@1.0.3/dist/index.js",
+                "rubiks-cross-trainer": "https://cdn.jsdelivr.net/npm/rubiks-cross-trainer@1.0.6/index.js"
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="app">
+        <h1>🧩 Smart Cross Trainer</h1>
+
+        <div id="controls">
+            <button id="btnConnect">🔌 Kết nối Cube</button>
+            <button id="btnScramble" disabled>🎲 Scramble mới</button>
+            <button id="btnReset" disabled>🔄 Reset</button>
+            <span id="status">Chưa kết nối</span>
+        </div>
+
+        <div id="info">
+            <div id="stats">
+                <p>⏱️ Thời gian: <span id="timer">0.00</span>s</p>
+                <p>📊 TPS: <span id="tps">0.00</span></p>
+                <p>🔢 Số bước: <span id="moveCount">0</span> / <span id="optimalMoves">?</span></p>
+                <p>🎯 Trạng thái Cross: <span id="crossStatus">🔴 Chưa hoàn thành</span></p>
+            </div>
+            <div id="scrambleDisplay">
+                <strong>Scramble:</strong> <span id="scrambleText">Chưa có</span>
+            </div>
+        </div>
+
+        <div id="cubeContainer">
+            <!-- cubing.js sẽ render 3D cube vào đây -->
+        </div>
+
+        <div id="log">
+            <h3>📋 Lịch sử</h3>
+            <ul id="logList"></ul>
+        </div>
+    </div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
