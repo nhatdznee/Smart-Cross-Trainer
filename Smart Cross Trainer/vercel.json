@@ -1,22 +1,5 @@
 {
-  "builds": [
-    {
-      "src": "Smart Cross Trainer/index.html",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "Smart Cross Trainer/script.js",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "Smart Cross Trainer/style.css",
-      "use": "@vercel/static"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "Smart Cross Trainer/index.html"
-    }
-  ]
+    "rewrites": [
+        { "source": "/(.*)", "destination": "/" }
+    ]
 }
