@@ -1,6 +1,6 @@
 import { connectGanCube, GanCubeState } from 'gan-web-bluetooth';
 // qysc-web sẽ được import động nếu cần
-import { CrossTrainer } from 'rubiks-cross-trainer';
+// import { CrossTrainer } from 'rubiks-cross-trainer'; // sẽ lỗi nếu import trực tiếp, phải dynamic import
 
 // --- DOM refs ---
 const btnConnect = document.getElementById('btnConnect');
@@ -27,36 +27,48 @@ let optimalMoves = 0;
 let crossSolved = false;
 let cubeType = null; // 'gan' or 'qiyi'
 
-// --- Cross Trainer ---
-const trainer = new CrossTrainer();
+// --- Cross Trainer (sẽ được import động) ---
+let trainer = null;
 
 // --- cubing.js 3D ---
-let cube3D = null;
 let twistyPlayer = null;
 
 // Khởi tạo cubing.js player
 async function initCube3D() {
-    const { TwistyPlayer } = await import('https://cdn.cubing.net/v0/cubing.js');
-    twistyPlayer = new TwistyPlayer({
-        puzzle: '3x3x3',
-        background: 'none',
-        control: 'none', // không cho tương tác chuột
-        visualization: '3D',
-        tempo: 0 // hiển thị ngay lập tức
-    });
-    const container = document.getElementById('cubeContainer');
-    container.innerHTML = '';
-    container.appendChild(twistyPlayer);
-    cube3D = twistyPlayer;
+    if (typeof TwistyPlayer !== 'undefined') {
+        try {
+            twistyPlayer = new TwistyPlayer({
+                puzzle: '3x3x3',
+                background: 'none',
+                control: 'none',
+                visualization: '3D',
+                tempo: 0
+            });
+            const container = document.getElementById('cubeContainer');
+            container.innerHTML = '';
+            container.appendChild(twistyPlayer);
+            return true;
+        } catch (e) {
+            console.warn('Lỗi khởi tạo cubing.js:', e);
+            return false;
+        }
+    }
+    return false;
 }
 
-initCube3D();
+// Hàm này sẽ được gọi khi trang tải
+async function init() {
+    // Thử load cubing.js
+    await initCube3D();
+    // Nếu không có TwistyPlayer, hiển thị thông báo
+    if (!twistyPlayer) {
+        document.getElementById('cubeContainer').innerHTML = '<p style="color: #888;">Không thể load cubing.js</p>';
+    }
+}
 
 // --- Helper: cập nhật trạng thái cube 3D ---
 function updateCube3D(facelets) {
     if (!twistyPlayer) return;
-    // facelets là mảng 54 ký tự (U, R, F, D, L, B)
-    // cubing.js dùng định dạng: URFDLB
     try {
         twistyPlayer.experimentalSetState(facelets);
     } catch (e) {
@@ -94,20 +106,15 @@ function addLog(message, time, moves) {
 // --- Kiểm tra Cross hoàn thành ---
 function checkCrossSolved(facelets) {
     // Kiểm tra mặt D (chỉ số 27-35) và các cạnh tầng dưới
-    // Mặt D: chỉ số 27-35, tất cả phải là 'D'
     const dFace = facelets.slice(27, 36);
     const allD = dFace.every(c => c === 'D');
     if (!allD) return false;
     
-    // Kiểm tra 4 cạnh dưới: vị trí 10, 12, 19, 21 (cạnh)
-    // Các vị trí này phải khớp với màu trung tâm của mặt bên
-    // Đơn giản: kiểm tra các vị trí cạnh tầng dưới
-    // UB: 10, UR: 19, UF: 21, UL: 12 (theo quy ước của cubing.js)
+    // Kiểm tra 4 cạnh dưới: vị trí 10, 12, 19, 21
     const centers = {
         U: facelets[4], R: facelets[13], F: facelets[22], 
         D: facelets[31], L: facelets[40], B: facelets[49]
     };
-    // Các cạnh dưới: vị trí 10 (B-D), 12 (L-D), 19 (R-D), 21 (F-D)
     const edges = [
         { pos: 10, color: centers.B },
         { pos: 12, color: centers.L },
@@ -122,10 +129,8 @@ function handleMove(move, facelets) {
     if (!isSolving) return;
     moveCount++;
     
-    // Cập nhật 3D
     if (facelets) {
         updateCube3D(facelets);
-        // Kiểm tra Cross
         crossSolved = checkCrossSolved(facelets);
         if (crossSolved) {
             isSolving = false;
@@ -157,11 +162,8 @@ async function connectGan() {
         btnScramble.disabled = false;
         btnReset.disabled = false;
         
-        // Lắng nghe sự kiện
         conn.events$.subscribe((event) => {
             if (event.state === GanCubeState.MOVED) {
-                // event.move là nước đi, event.state có facelets
-                // Với GAN, facelets có trong event.facelets
                 const facelets = event.facelets;
                 handleMove(event.move, facelets);
             } else if (event.state === GanCubeState.DISCONNECTED) {
@@ -169,12 +171,10 @@ async function connectGan() {
             }
         });
         
-        // Lấy trạng thái ban đầu
         const initialState = await conn.getState();
         if (initialState && initialState.facelets) {
             updateCube3D(initialState.facelets);
         }
-        
         return true;
     } catch (error) {
         console.error('Lỗi kết nối GAN:', error);
@@ -188,9 +188,8 @@ async function connectGan() {
 async function connectQiyi() {
     try {
         const { connectQiyiCube } = await import('qysc-web');
-        const macStr = prompt('Nhập địa chỉ MAC của QiYi Cube (VD: CC:A3:00:00:25:13)\nXem tại chrome://bluetooth-internals/#devices');
+        const macStr = prompt('Nhập địa chỉ MAC của QiYi Cube\nXem tại chrome://bluetooth-internals/#devices');
         if (!macStr) return false;
-        
         const conn = await connectQiyiCube(macStr);
         cubeConnection = conn;
         cubeType = 'qiyi';
@@ -201,7 +200,6 @@ async function connectQiyi() {
         btnScramble.disabled = false;
         btnReset.disabled = false;
         
-        // Lắng nghe sự kiện (qysc-web dùng events$)
         conn.events$.subscribe((event) => {
             if (event.type === 'move') {
                 handleMove(event.move, event.facelets);
@@ -210,12 +208,10 @@ async function connectQiyi() {
             }
         });
         
-        // Lấy trạng thái ban đầu
         const state = await conn.getState();
         if (state && state.facelets) {
             updateCube3D(state.facelets);
         }
-        
         return true;
     } catch (error) {
         console.error('Lỗi kết nối QiYi:', error);
@@ -249,20 +245,27 @@ function disconnectCube() {
 }
 
 // --- Tạo scramble Cross mới ---
-function generateScramble() {
-    // rubiks-cross-trainer trả về object { scramble, solution, crossMoves }
+async function generateScramble() {
+    // Import trainer nếu chưa có
+    if (!trainer) {
+        try {
+            const module = await import('rubiks-cross-trainer');
+            trainer = new module.CrossTrainer();
+        } catch (e) {
+            console.error('Không thể load rubiks-cross-trainer:', e);
+            addLog('❌ Không thể load thư viện trainer');
+            return;
+        }
+    }
     const result = trainer.generate();
     currentScramble = result.scramble;
     optimalMoves = result.crossMoves || result.solution.split(' ').length;
     scrambleTextEl.textContent = currentScramble;
     optimalMovesEl.textContent = optimalMoves;
     
-    // Áp dụng scramble lên cube 3D
     if (twistyPlayer) {
         try {
-            // Reset về solved rồi áp dụng scramble
             twistyPlayer.experimentalSetState('UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB');
-            // Áp dụng từng nước đi
             const moves = currentScramble.split(' ');
             for (const m of moves) {
                 twistyPlayer.experimentalApplyMove(m);
@@ -272,7 +275,6 @@ function generateScramble() {
         }
     }
     
-    // Reset trạng thái training
     isSolving = true;
     crossSolved = false;
     moveCount = 0;
@@ -291,13 +293,11 @@ function generateScramble() {
 async function resetCube() {
     if (!isConnected || !cubeConnection) return;
     try {
-        // Gửi lệnh reset tới cube
         if (cubeType === 'gan') {
             await cubeConnection.reset();
         } else if (cubeType === 'qiyi') {
             await cubeConnection.reset();
         }
-        // Reset 3D
         if (twistyPlayer) {
             twistyPlayer.experimentalSetState('UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB');
         }
@@ -313,8 +313,6 @@ btnConnect.addEventListener('click', async () => {
         disconnectCube();
         return;
     }
-    
-    // Hỏi người dùng chọn loại cube
     const choice = confirm('Nhấn OK cho GAN Cube, Cancel cho QiYi Cube');
     let success = false;
     if (choice) {
@@ -334,7 +332,8 @@ btnScramble.addEventListener('click', generateScramble);
 // --- Xử lý nút Reset ---
 btnReset.addEventListener('click', resetCube);
 
-// --- Khởi tạo ban đầu ---
+// --- Khởi tạo ---
+init();
 updateStats();
 addLog('🚀 Ứng dụng đã sẵn sàng. Kết nối Smart Cube để bắt đầu!');
 console.log('🧩 Smart Cross Trainer đã khởi động!');
